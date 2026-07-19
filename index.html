@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Fee Tracker</title>
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
+
+html,body{
+    background:linear-gradient(135deg,#4facfe,#00f2fe);
+    min-height:100vh;
+    -webkit-tap-highlight-color:transparent;
+}
+
+body{padding-bottom:70px;}
+
+/* ===== NAV ===== */
+nav{
+    position:sticky;top:0;z-index:50;
+    width:100%;
+    background:#1e293b;
+    padding:14px 16px;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+}
+nav .brand{
+    color:#fff;font-size:19px;font-weight:700;
+    display:flex;align-items:center;gap:8px;
+}
+nav .college{
+    color:#fff;font-size:13px;opacity:.8;width:100%;text-align:center;
+    letter-spacing:.5px;text-transform:uppercase;
+}
+.excel-btn{
+    background:#28a745;color:#fff;border:none;border-radius:8px;
+    padding:8px 12px;font-size:13px;font-weight:bold;
+    display:flex;align-items:center;gap:6px;cursor:pointer;
+}
+.excel-btn:active{background:#218838;}
+
+/* ===== BOTTOM TAB BAR ===== */
+.tabbar{
+    position:fixed;bottom:0;left:0;right:0;z-index:50;
+    background:#1e293b;
+    display:flex;
+    box-shadow:0 -4px 14px rgba(0,0,0,.25);
+}
+.tabbar button{
+    flex:1;background:none;border:none;color:#9fb3c8;
+    padding:10px 4px 8px;font-size:11px;font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    cursor:pointer;
+}
+.tabbar button i{font-size:18px;}
+.tabbar button.active{color:#00f2fe;}
+
+/* ===== LAYOUT ===== */
+.wrapper{width:94%;max-width:640px;margin:20px auto;}
+.view{display:none;}
+.view.active{display:block;}
+
+.cards{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:20px;}
+.card{
+    flex:1 1 140px;background:#fff;padding:18px 10px;
+    border-radius:14px;text-align:center;
+    box-shadow:0 10px 20px rgba(0,0,0,.15);
+}
+.card i{font-size:32px;color:#007bff;margin-bottom:8px;}
+.card h1{color:#007bff;font-size:26px;}
+.card h3{font-size:14px;color:#333;}
+.card p{font-size:12px;color:#666;margin-top:4px;}
+
+.container{
+    width:100%;background:#fff;padding:24px 20px;
+    border-radius:16px;box-shadow:0 15px 30px rgba(0,0,0,.2);
+    margin-bottom:20px;
+}
+.container h2{text-align:center;margin-bottom:18px;color:#333;font-size:22px;}
+
+label{font-weight:bold;color:#444;display:block;margin-top:14px;font-size:14px;}
+input,select,textarea{
+    width:100%;padding:12px;margin-top:6px;border:1px solid #ccc;
+    border-radius:8px;font-size:16px;background:#fff;
+}
+input:focus,select:focus,textarea:focus{
+    outline:none;border-color:#007bff;box-shadow:0 0 8px rgba(0,123,255,.4);
+}
+textarea{resize:vertical;min-height:80px;}
+
+button.primary{
+    margin-top:18px;width:100%;padding:14px;border:none;border-radius:10px;
+    background:#28a745;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;
+}
+button.primary:active{background:#218838;}
+
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
+.btnrow a,.btnrow button{
+    flex:1 1 130px;text-align:center;text-decoration:none;color:#fff;
+    padding:12px;border-radius:8px;font-weight:bold;border:none;font-size:14px;cursor:pointer;
+}
+.btn-view{background:#007bff;}
+.btn-reset{background:#6c757d;}
+.btn-edit{background:#ffc107;color:#000;}
+.btn-hist{background:#17a2b8;}
+.btn-add{background:#28a745;}
+
+/* ===== STUDENTS LIST ===== */
+.search-box{margin-bottom:16px;}
+.search-box input{font-size:15px;}
+
+.table-responsive{width:100%;overflow-x:auto;border-radius:10px;}
+table{width:100%;border-collapse:collapse;min-width:640px;}
+table th,table td{border:1px solid #e2e2e2;padding:10px 8px;text-align:center;font-size:13px;white-space:nowrap;}
+table th{background:#343a40;color:#fff;position:sticky;top:0;}
+tr:nth-child(even){background:#f9f9f9;}
+.rowbtns{display:flex;gap:6px;justify-content:center;}
+.rowbtns a,.rowbtns button{
+    padding:6px 9px;font-size:12px;border-radius:6px;border:none;color:#fff;
+    text-decoration:none;cursor:pointer;
+}
+
+/* ===== HISTORY / INFO BOX ===== */
+.info{background:#f8f9fa;padding:16px;border-radius:10px;margin-bottom:18px;line-height:30px;font-size:14px;}
+.info b{color:#333;}
+
+.footer{text-align:center;color:#fff;margin:26px 0 10px;font-size:12px;opacity:.85;}
+
+/* ===== MODAL ===== */
+.modal-bg{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+    z-index:100;align-items:flex-end;justify-content:center;
+}
+.modal-bg.active{display:flex;}
+.modal{
+    background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;
+    padding:22px;animation:slideup .2s ease-out;
+}
+@keyframes slideup{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.modal h3{margin-bottom:14px;text-align:center;}
+.modal .btnrow{margin-top:18px;}
+
+.toast{
+    position:fixed;top:14px;left:50%;transform:translateX(-50%);
+    background:#1e293b;color:#fff;padding:10px 18px;border-radius:30px;
+    font-size:13px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;
+    box-shadow:0 6px 16px rgba(0,0,0,.3);
+}
+.toast.show{opacity:1;}
+
+.empty-msg{text-align:center;color:#888;padding:24px 10px;}
+
+@media (min-width:640px){
+    .tabbar{display:none;}
+    body{padding-bottom:0;}
+}
+@media (max-width:639px){
+    nav > .desktop-links{display:none;}
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+<div class="brand"><i class="fa-solid fa-graduation-cap"></i> Fee Tracker</div>
+<button class="excel-btn" onclick="openExcelModal()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+<div class="college">New Summit College</div>
+</nav>
+
+<div class="wrapper">
+
+<!-- ============ HOME VIEW ============ -->
+<section class="view" id="view-home">
+
+<div class="cards">
+    <div class="card">
+        <i class="fa-solid fa-user-graduate"></i>
+        <h3>Total Students</h3>
+        <h1 id="homeTotalStudents">0</h1>
+    </div>
+    <div class="card">
+        <i class="fa-solid fa-money-bill-wave"></i>
+        <h3>Fee Management</h3>
+        <p>Data saved right on this phone</p>
+    </div>
+</div>
+
+<div class="container">
+<h2>Add New Student</h2>
+
+<form id="addStudentForm">
+    <label>Student ID</label>
+    <input type="text" id="f_student_id" placeholder="Enter Student ID (e.g. 814001)" required>
+
+    <label>Student Name</label>
+    <input type="text" id="f_student_name" required>
+
+    <label>Batch</label>
+    <input type="text" id="f_batch" required>
+
+    <label>Semester</label>
+    <input type="text" id="f_semester" required>
+
+    <label>Faculty</label>
+    <select id="f_faculty" required>
+        <option value="">-- Select Faculty --</option>
+        <option value="BCA">BCA</option>
+        <option value="BBS">BBS</option>
+        <option value="BIM">BIM</option>
+        <option value="BBM">BBM</option>
+        <option value="BIT">BIT</option>
+        <option value="BSc CSIT">BSc CSIT</option>
+        <option value="BHM">BHM</option>
+        <option value="B.Ed">B.Ed</option>
+    </select>
+
+    <label>Total Fee (Rs.)</label>
+    <input type="number" id="f_total_fee" min="0" required>
+
+    <button type="submit" class="primary"><i class="fa fa-save"></i> Save Student</button>
+
+    <div class="btnrow">
+        <a href="#" class="btn-view" onclick="go('students');return false;"><i class="fa fa-table"></i> View Students</a>
+        <a href="#" class="btn-reset" onclick="document.getElementById('addStudentForm').reset();return false;"><i class="fa fa-refresh"></i> Reset</a>
+    </div>
+</form>
+
+</div>
+</section>
+
+<!-- ============ STUDENTS VIEW ============ -->
+<section class="view" id="view-students">
+<div class="container">
+<h2>Students Fee Details</h2>
+
+<div class="btnrow">
+    <a href="#" class="btn-add" onclick="go('addfee');return false;">+ Add Fee</a>
+    <a href="#" class="btn-add" onclick="go('home');return false;">+ Add Student</a>
+</div>
+
+<div class="search-box">
+    <input type="text" id="searchInput" placeholder="🔍 Search Student Name..." oninput="renderStudents()">
+</div>
+
+<div class="table-responsive">
+<table id="studentTable">
+<thead>
+<tr>
+    <th>ID</th><th>Student ID</th><th>Name</th><th>Batch</th><th>Sem</th>
+    <th>Faculty</th><th>Total</th><th>Paid</th><th>Remaining</th><th>Action</th>
+</tr>
+</thead>
+<tbody id="studentsTbody"></tbody>
+</table>
+</div>
+
+</div>
+</section>
+
+<!-- ============ ADD FEE VIEW ============ -->
+<section class="view" id="view-addfee">
+<div class="container">
+<h2><i class="fa-solid fa-money-bill-wave"></i> Add Fee</h2>
+
+<form id="addFeeForm">
+    <input type="hidden" id="af_student_id">
+
+    <label>Student Name</label>
+    <input type="text" list="studentsList" id="af_student_name" placeholder="Enter Student Name" autocomplete="off" required onchange="fillFeeData()">
+    <datalist id="studentsList"></datalist>
+
+    <label>Student ID</label>
+    <input type="text" id="af_show_id" readonly>
+
+    <label>Batch</label>
+    <input type="text" id="af_batch" readonly>
+
+    <label>Semester</label>
+    <input type="text" id="af_semester" readonly>
+
+    <label>Faculty</label>
+    <input type="text" id="af_faculty" readonly>
+
+    <div class="info">
+        <b>Total Fee:</b> Rs. <span id="af_total">0</span><br>
+        <b>Paid Fee:</b> Rs. <span id="af_paid">0</span><br>
+        <b>Remaining:</b> Rs. <span id="af_remain">0</span>
+    </div>
+
+    <label>Enter Fee Amount</label>
+    <input type="number" id="af_amount" min="1" required>
+
+    <label>Description</label>
+    <textarea id="af_description" placeholder="Enter payment description (Optional)"></textarea>
+
+    <button type="submit" class="primary"><i class="fa fa-money-check"></i> Submit Fee</button>
+</form>
+
+<div class="btnrow">
+    <a href="#" class="btn-reset" onclick="go('students');return false;"><i class="fa fa-arrow-left"></i> Back to Students</a>
+</div>
+</div>
+</section>
+
+<!-- ============ HISTORY VIEW ============ -->
+<section class="view" id="view-history">
+<div class="container" id="historyBox">
+
+<h2>Student Fee History</h2>
+
+<div class="btnrow">
+    <a href="#" class="btn-reset" onclick="go('students');return false;"><i class="fa fa-arrow-left"></i> Back</a>
+    <button class="btn-view" onclick="window.print()"><i class="fa fa-print"></i> Print</button>
+    <button class="btn-add" onclick="downloadHistory()"><i class="fa fa-download"></i> Download</button>
+</div>
+
+<div class="info" id="historyInfo"></div>
+
+<div class="table-responsive">
+<table>
+<thead>
+<tr><th>SN</th><th>Student ID</th><th>Total (Rs.)</th><th>Remaining (Rs.)</th><th>Paid (Rs.)</th><th>Description</th><th>Date</th></tr>
+</thead>
+<tbody id="historyTbody"></tbody>
+</table>
+</div>
+
+</div>
+</section>
+
+</div><!-- /wrapper -->
+
+<div class="footer">© 2026 College Fee Tracking System By Devendra Kumar Thakur</div>
+
+<!-- ===== TAB BAR (mobile) ===== -->
+<div class="tabbar">
+    <button id="tab-home" onclick="go('home')"><i class="fa-solid fa-house"></i>Home</button>
+    <button id="tab-students" onclick="go('students')"><i class="fa-solid fa-users"></i>Students</button>
+    <button id="tab-addfee" onclick="go('addfee')"><i class="fa-solid fa-money-bill-wave"></i>Add Fee</button>
+</div>
+
+<!-- ===== EXCEL MODAL ===== -->
+<div class="modal-bg" id="excelModalBg">
+<div class="modal">
+    <h3><i class="fa-solid fa-file-excel"></i> Excel Data</h3>
+    <p style="font-size:13px;color:#666;line-height:20px;">
+        Your data auto-saves on this phone as you use the app. Use these to keep a real Excel (.xlsx) backup or move data to another phone.
+    </p>
+    <div class="btnrow">
+        <button class="btn-add" onclick="exportExcel()"><i class="fa fa-file-export"></i> Export .xlsx</button>
+        <button class="btn-view" onclick="document.getElementById('importFile').click()"><i class="fa fa-file-import"></i> Import .xlsx</button>
+    </div>
+    <input type="file" id="importFile" accept=".xlsx" style="display:none" onchange="importExcel(this.files[0])">
+    <div class="btnrow">
+        <button class="btn-reset" onclick="closeExcelModal()">Close</button>
+    </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   DATA LAYER — auto-saves to this phone's browser storage
+   ========================================================= */
+const STORAGE_KEY = 'feeTrackerData_v1';
+const STUDENT_COLS = ['id','student_id','student_name','batch','semester','faculty','total_fee','paid_fee','created_at'];
+const HISTORY_COLS = ['id','student_id','total_fee','paid_fee','remaining_fee','amount','description','payment_date'];
+
+function loadData(){
+    try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return { students: [], feeHistory: [] };
+        const parsed = JSON.parse(raw);
+        return { students: parsed.students || [], feeHistory: parsed.feeHistory || [] };
+    }catch(e){
+        console.error('Failed to load data', e);
+        return { students: [], feeHistory: [] };
+    }
+}
+
+function saveData(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
+}
+
+var DATA = loadData();
+
+function nextId(rows){
+    let max = 0;
+    rows.forEach(r => { if (Number(r.id) > max) max = Number(r.id); });
+    return max + 1;
+}
+
+function nowStr(){
+    const d = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+}
+
+function addStudent(s){
+    if (DATA.students.some(r => String(r.student_id) === String(s.student_id))){
+        return { ok:false, error:'Student ID already exists.' };
+    }
+    const id = nextId(DATA.students);
+    const now = nowStr();
+    DATA.students.push({
+        id, student_id: s.student_id, student_name: s.student_name, batch: s.batch,
+        semester: s.semester, faculty: s.faculty, total_fee: Number(s.total_fee), paid_fee: 0, created_at: now
+    });
+    DATA.feeHistory.push({
+        id: nextId(DATA.feeHistory), student_id: s.student_id, total_fee: Number(s.total_fee),
+        paid_fee: 0, remaining_fee: Number(s.total_fee), amount: 0, description: '', payment_date: now
+    });
+    saveData();
+    return { ok:true, id };
+}
+
+function recordPayment(student_id, amount, description){
+    const stu = DATA.students.find(r => String(r.student_id) === String(student_id));
+    if(!stu) return { ok:false, error:'Student not found.' };
+    const total = Number(stu.total_fee);
+    const newPaid = Number(stu.paid_fee) + Number(amount);
+    const remaining = total - newPaid;
+    if(newPaid > total) return { ok:false, error:'Payment exceeds remaining fee.' };
+    stu.paid_fee = newPaid;
+    const now = nowStr();
+    DATA.feeHistory.push({
+        id: nextId(DATA.feeHistory), student_id, total_fee: total, paid_fee: newPaid,
+        remaining_fee: remaining, amount: Number(amount), description: description||'', payment_date: now
+    });
+    saveData();
+    return { ok:true };
+}
+
+function updateSemester(id, semester){
+    const stu = DATA.students.find(r => String(r.id) === String(id));
+    if(!stu) return false;
+    stu.semester = semester;
+    saveData();
+    return true;
+}
+
+function getHistoryFor(student_id){
+    return DATA.feeHistory
+        .filter(r => String(r.student_id) === String(student_id))
+        .sort((a,b) => (a.payment_date||'').localeCompare(b.payment_date||''));
+}
+
+/* =========================================================
+   EXCEL EXPORT / IMPORT (SheetJS)
+   ========================================================= */
+function exportExcel(){
+    const wb = XLSX.utils.book_new();
+    const sHeader = [STUDENT_COLS, ...DATA.students.map(r => STUDENT_COLS.map(c => r[c]))];
+    const hHeader = [HISTORY_COLS, ...DATA.feeHistory.map(r => HISTORY_COLS.map(c => r[c]))];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sHeader), 'Students');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(hHeader), 'FeeHistory');
+    XLSX.writeFile(wb, 'fee_tracker.xlsx');
+    showToast('Excel file downloaded to your phone');
+    closeExcelModal();
+}
+
+function importExcel(file){
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e){
+        try{
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type:'array' });
+            const students = XLSX.utils.sheet_to_json(wb.Sheets['Students'] || {}, { defval:'' });
+            const feeHistory = XLSX.utils.sheet_to_json(wb.Sheets['FeeHistory'] || {}, { defval:'' });
+            DATA = { students, feeHistory };
+            saveData();
+            renderAll();
+            showToast('Excel data imported successfully');
+            closeExcelModal();
+        }catch(err){
+            alert('Could not read this Excel file. Please make sure it was exported from this app.');
+            console.error(err);
+        }
+    };
+    reader.readAsArrayBuffer(file);
+    document.getElementById('importFile').value = '';
+}
+
+function openExcelModal(){ document.getElementById('excelModalBg').classList.add('active'); }
+function closeExcelModal(){ document.getElementById('excelModalBg').classList.remove('active'); }
+
+/* =========================================================
+   VIEW ROUTING
+   ========================================================= */
+let currentHistoryStudentId = null;
+
+function go(view, param){
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.remove('active'));
+    const tabBtn = document.getElementById('tab-' + view);
+    if(tabBtn) tabBtn.classList.add('active');
+
+    if(view === 'home') renderHome();
+    if(view === 'students') renderStudents();
+    if(view === 'addfee') renderAddFee();
+    if(view === 'history') renderHistory(param);
+
+    window.scrollTo(0,0);
+}
+
+function renderAll(){
+    renderHome();
+    renderStudents();
+    renderAddFee();
+}
+
+/* ---- HOME ---- */
+function renderHome(){
+    document.getElementById('homeTotalStudents').textContent = DATA.students.length;
+}
+
+document.getElementById('addStudentForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const s = {
+        student_id: document.getElementById('f_student_id').value.trim(),
+        student_name: document.getElementById('f_student_name').value.trim(),
+        batch: document.getElementById('f_batch').value.trim(),
+        semester: document.getElementById('f_semester').value.trim(),
+        faculty: document.getElementById('f_faculty').value,
+        total_fee: document.getElementById('f_total_fee').value
+    };
+    const result = addStudent(s);
+    if(result.ok){
+        this.reset();
+        showToast('Student saved');
+        go('students');
+    }else{
+        alert(result.error);
+    }
+});
+
+/* ---- STUDENTS LIST ---- */
+function renderStudents(){
+    const q = (document.getElementById('searchInput').value || '').toUpperCase();
+    const tbody = document.getElementById('studentsTbody');
+    tbody.innerHTML = '';
+
+    const rows = [...DATA.students].sort((a,b)=>Number(a.id)-Number(b.id));
+    const filtered = rows.filter(r => (r.student_name||'').toUpperCase().includes(q));
+
+    if(filtered.length === 0){
+        tbody.innerHTML = '<tr><td colspan="10" class="empty-msg">No Student Found.</td></tr>';
+        return;
+    }
+
+    filtered.forEach(row => {
+        const remaining = Number(row.total_fee) - Number(row.paid_fee);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${row.id}</td>
+            <td>${escapeHtml(row.student_id)}</td>
+            <td>${escapeHtml(row.student_name)}</td>
+            <td>${escapeHtml(row.batch)}</td>
+            <td>${escapeHtml(row.semester)}</td>
+            <td>${escapeHtml(row.faculty)}</td>
+            <td>${fmt(row.total_fee)}</td>
+            <td>${fmt(row.paid_fee)}</td>
+            <td>${fmt(remaining)}</td>
+            <td>
+                <div class="rowbtns">
+                    <button class="btn-edit" onclick="promptEditSemester('${row.id}')">Edit</button>
+                    <button class="btn-hist" onclick="go('history','${row.student_id}')">History</button>
+                </div>
+            </td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+function promptEditSemester(id){
+    const stu = DATA.students.find(r => String(r.id) === String(id));
+    if(!stu) return;
+    const val = prompt('Update semester for ' + stu.student_name + ':', stu.semester);
+    if(val !== null && val.trim() !== ''){
+        updateSemester(id, val.trim());
+        renderStudents();
+        showToast('Semester updated');
+    }
+}
+
+/* ---- ADD FEE ---- */
+function renderAddFee(){
+    const list = document.getElementById('studentsList');
+    list.innerHTML = '';
+    DATA.students.forEach(row => {
+        const opt = document.createElement('option');
+        opt.value = row.student_name;
+        opt.dataset.id = row.student_id;
+        opt.dataset.batch = row.batch;
+        opt.dataset.semester = row.semester;
+        opt.dataset.faculty = row.faculty;
+        opt.dataset.total = row.total_fee;
+        opt.dataset.paid = row.paid_fee;
+        list.appendChild(opt);
+    });
+}
+
+function fillFeeData(){
+    const input = document.getElementById('af_student_name').value;
+    const options = document.querySelectorAll('#studentsList option');
+    options.forEach(opt => {
+        if(opt.value === input){
+            document.getElementById('af_student_id').value = opt.dataset.id;
+            document.getElementById('af_show_id').value = opt.dataset.id;
+            document.getElementById('af_batch').value = opt.dataset.batch;
+            document.getElementById('af_semester').value = opt.dataset.semester;
+            document.getElementById('af_faculty').value = opt.dataset.faculty;
+
+            const total = parseFloat(opt.dataset.total || 0);
+            const paid = parseFloat(opt.dataset.paid || 0);
+            const remain = total - paid;
+
+            document.getElementById('af_total').textContent = total;
+            document.getElementById('af_paid').textContent = paid;
+            document.getElementById('af_remain').textContent = remain;
+            document.getElementById('af_amount').max = remain > 0 ? remain : 0;
+        }
+    });
+}
+
+document.getElementById('addFeeForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const studentId = document.getElementById('af_student_id').value;
+    const amount = document.getElementById('af_amount').value;
+    const description = document.getElementById('af_description').value;
+
+    if(!studentId){ alert('Please select a student from the list.'); return; }
+
+    const result = recordPayment(studentId, amount, description);
+    if(result.ok){
+        this.reset();
+        showToast('Fee submitted');
+        go('history', studentId);
+    }else{
+        alert(result.error);
+    }
+});
+
+/* ---- HISTORY ---- */
+function renderHistory(studentId){
+    currentHistoryStudentId = studentId;
+    const stu = DATA.students.find(r => String(r.student_id) === String(studentId));
+    if(!stu){
+        document.getElementById('historyInfo').innerHTML = '<p>Student not found.</p>';
+        document.getElementById('historyTbody').innerHTML = '';
+        return;
+    }
+    const remaining = Number(stu.total_fee) - Number(stu.paid_fee);
+    document.getElementById('historyInfo').innerHTML = `
+        <p><b>Student ID:</b> ${escapeHtml(stu.student_id)}</p>
+        <p><b>Student Name:</b> ${escapeHtml(stu.student_name)}</p>
+        <p><b>Faculty:</b> ${escapeHtml(stu.faculty)}</p>
+        <p><b>Batch:</b> ${escapeHtml(stu.batch)}</p>
+        <p><b>Semester:</b> ${escapeHtml(stu.semester)}</p>
+        <p><b>Total Fee:</b> Rs. ${fmt(stu.total_fee)}</p>
+        <p><b>Amount Paid:</b> Rs. ${fmt(stu.paid_fee)}</p>
+        <p><b>Remaining Fee:</b> Rs. ${fmt(remaining)}</p>
+    `;
+
+    const history = getHistoryFor(studentId);
+    const tbody = document.getElementById('historyTbody');
+    tbody.innerHTML = '';
+
+    if(history.length === 0){
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">No Payment History Found</td></tr>';
+        return;
+    }
+
+    let i = 1, totalAmount = 0;
+    history.forEach(row => {
+        totalAmount += Number(row.amount);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${i++}</td>
+            <td>${escapeHtml(row.student_id)}</td>
+            <td>${fmt(row.total_fee)}</td>
+            <td>${fmt(row.remaining_fee)}</td>
+            <td>${fmt(row.amount)}</td>
+            <td>${escapeHtml(row.description)}</td>
+            <td>${escapeHtml(row.payment_date)}</td>`;
+        tbody.appendChild(tr);
+    });
+
+    const totalTr = document.createElement('tr');
+    totalTr.style.background = '#f8f9fa';
+    totalTr.style.fontWeight = 'bold';
+    totalTr.innerHTML = `
+        <td colspan="2">TOTAL</td>
+        <td>Rs. ${fmt(stu.total_fee)}</td>
+        <td>Rs. ${fmt(remaining)}</td>
+        <td>Rs. ${fmt(totalAmount)}</td>
+        <td colspan="2"></td>`;
+    tbody.appendChild(totalTr);
+}
+
+function downloadHistory(){
+    const box = document.getElementById('historyBox');
+    const buttons = box.querySelectorAll('.btnrow');
+    buttons.forEach(b => b.style.display = 'none');
+    html2canvas(box, { scale:2, useCORS:true }).then(canvas => {
+        buttons.forEach(b => b.style.display = '');
+        const link = document.createElement('a');
+        link.download = 'Fee_History_' + currentHistoryStudentId + '.jpg';
+        link.href = canvas.toDataURL('image/jpeg');
+        link.click();
+    });
+}
+
+/* ---- helpers ---- */
+function fmt(n){
+    n = Number(n || 0);
+    return n.toLocaleString('en-IN', { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+function escapeHtml(str){
+    if(str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---- init ---- */
+go('home');
+</script>
+
+</body>
+</html>
